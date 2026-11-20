@@ -63,3 +63,14 @@ with open(data_dir / "sensor_medians.json", "w") as file:
     json.dump(sensor_medians, file, indent=4)
 
 print("Sensor medians saved.")
+for chunk in pd.read_csv(
+    data_dir / "eventflow_train.csv",
+    chunksize=100000
+):
+    chunk[sensor_columns] = chunk[sensor_columns].fillna(sensor_medians)
+    chunk.to_csv(
+        data_dir / "eventflow_train_clean.csv",
+        mode="a" if chunk.index[0] > 0 else "w",
+        header=chunk.index[0] == 0,
+        index=False
+    )
