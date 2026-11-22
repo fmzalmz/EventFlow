@@ -1,0 +1,33 @@
+EVENTFLOW - SEQUENCE GENERATION SUMMARY
+===========================================================================
+Created: 2026-11-22 18:28:42
+
+1. GENERATIVE ANALYSIS
+Generative architecture: Event-only GRU
+Training: From scratch
+Generative training data: Training sequences only
+Comparison data: Held-out validation sequences
+Generative epochs: 3
+Training time (seconds): 9.63
+Validation prefixes: 40
+Generated rollouts: 200
+Rollouts per prefix: 5
+Events per rollout: 20
+Sampling temperature: 0.9
+
+2. GENERATIVE DIAGNOSTICS
+Event frequency JS divergence: 0.00495919
+Bigram JS divergence: 0.04229125
+Trigram JS divergence: 0.15398307
+Unique rollout sequence ratio: 0.98000000
+Unique generated bigram ratio: 0.04500000
+Unique generated trigram ratio: 0.20388889
+
+3. GENERATIVE LIMITATIONS
+The event-only generator models event types, not sensor readings or time gaps.
+Generated continuations are stochastic samples, not guaranteed forecasts.
+The generation comparison uses held-out validation histories.
+The test labels are not used in generative training.
+The diversity measures do not prove that every generated sequence is realistic.
+
+END OF SUMMARY

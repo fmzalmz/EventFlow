@@ -33,7 +33,7 @@ FEATURE_FILE = (
 
 MODEL_FILE = (
     PROJECT_DIR / "results" /
-    "model_training" / "trained_models.joblib"
+    "preprocessing" / "preprocessed_data.joblib"
 )
 
 OUTPUT_DIR = (

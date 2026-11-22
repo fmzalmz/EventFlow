@@ -31,6 +31,12 @@ NUMBER_OF_CLASSES = 14
 
 # 2. Run GRU Prediction Experiments
 
+
+def to_dense_array(matrix):
+    if hasattr(matrix, "toarray"):
+        return matrix.toarray().astype(np.float32)
+    return np.asarray(matrix, dtype=np.float32)
+
 def run_gru_pipeline(
     feature_file=FEATURE_FILE,
     output_dir=OUTPUT_DIR
@@ -65,12 +71,8 @@ def run_gru_pipeline(
         if key not in data:
             raise KeyError(f"Missing feature data: {key}")
 
-    X_train = np.asarray(
-        data["X_train_baseline"], dtype=np.float32
-    )
-    X_valid = np.asarray(
-        data["X_validation_baseline"], dtype=np.float32
-    )
+    X_train = to_dense_array(data["X_train_baseline"])
+    X_valid = to_dense_array(data["X_validation_baseline"])
 
     y_train = np.asarray(
         data["y_train"]
