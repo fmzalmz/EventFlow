@@ -1,0 +1,2 @@
+model,features,accuracy,macro_f1,log_loss
+MLP,baseline,0.44822413930356597,0.1896126016538196,1.7564585208892822

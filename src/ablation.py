@@ -1,85 +1,110 @@
 
-import pandas as pd
 from pathlib import Path
 
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
+import joblib
+import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score
-
-data_dir = Path("data")
-
-features = pd.read_csv(data_dir / "train_features.csv", index_col="sequence_id")
-labels = pd.read_csv(data_dir / "train_labels.csv", index_col="sequence_id")
-
-print("Number of sequences:", len(features))
-print("Number of features:", len(features.columns))
+from sklearn.metrics import accuracy_score, f1_score, log_loss
 
 
-sensor_features = [
-    col for col in features.columns
-    if not col.startswith(("last_event_", "count_"))
-    and col != "event_count"
-]
+data = joblib.load("results/feature_engineering/engineered_data.joblib")
 
-last_event_features = [
-    col for col in features.columns
-    if col.startswith("last_event_")
+X_train = data["X_train_engineered"]
+X_val = data["X_validation_engineered"]
+y_train = data["y_train"]
+y_val = data["y_validation"]
+
+feature_names = list(data["engineered_feature_names"])
+
+rolling_features = [
+    name for name in feature_names
+    if "_rolling_mean_" in name or "_rolling_std_" in name
 ]
 
 count_features = [
-    col for col in features.columns
-    if col.startswith("count_") or col == "event_count"
+    name for name in feature_names
+    if name.startswith("numeric__recent_count_")
 ]
 
-print("Sensor features:", len(sensor_features))
-print("Last-event features:", len(last_event_features))
-print("Count features:", len(count_features))
+history_features = [
+    name for name in feature_names
+    if name.startswith("categorical__previous_event_")
+]
 
-
-X = features
-y = labels.loc[features.index, "next_event"]
-
-X_train, X_val, y_train, y_val = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
-)
-
-print("Training sequences:", len(X_train))
-print("Validation sequences:", len(X_val))
-
+time_features = [
+    "numeric__time_since_previous",
+    "numeric__log_time_since_previous",
+    "numeric__log_event_index",
+    "numeric__log_elapsed_time"
+]
 
 experiments = {
-    "All features": list(features.columns),
-    "No sensors": last_event_features + count_features,
-    "No last event": sensor_features + count_features,
-    "No counts": sensor_features + last_event_features
+    "All features": [],
+    "No rolling statistics": rolling_features,
+    "No recent event counts": count_features,
+    "No previous-event history": history_features,
+    "No additional time features": time_features
 }
+
+print("Training examples:", X_train.shape[0])
+print("Validation examples:", X_val.shape[0])
+print("Total engineered features:", len(feature_names))
 
 results = []
 
-for name, columns in experiments.items():
-    scaler = StandardScaler()
+for experiment_name, removed_features in experiments.items():
+    selected_columns = [
+        index for index, name in enumerate(feature_names)
+        if name not in removed_features
+    ]
 
-    train_scaled = scaler.fit_transform(X_train[columns])
-    val_scaled = scaler.transform(X_val[columns])
+    train_subset = X_train[:, selected_columns]
+    val_subset = X_val[:, selected_columns]
 
-    model = LogisticRegression(max_iter=1000)
-    model.fit(train_scaled, y_train)
+    print("\nExperiment:", experiment_name)
+    print("Features used:", len(selected_columns))
 
-    predictions = model.predict(val_scaled)
+    model = LogisticRegression(
+        solver="lbfgs",
+        max_iter=300,
+        random_state=42
+    )
+
+    model.fit(train_subset, y_train)
+
+    predictions = model.predict(val_subset)
+    probabilities = model.predict_proba(val_subset)
+
     accuracy = accuracy_score(y_val, predictions)
+    macro_f1 = f1_score(
+        y_val,
+        predictions,
+        average="macro",
+        zero_division=0
+    )
+    validation_log_loss = log_loss(
+        y_val,
+        probabilities,
+        labels=model.classes_
+    )
 
-    print(name, ":", round(accuracy * 100, 2), "%")
+    print("Validation accuracy:", round(accuracy, 4))
+    print("Validation macro F1:", round(macro_f1, 4))
+    print("Validation log loss:", round(validation_log_loss, 4))
 
     results.append({
-        "experiment": name,
-        "features": len(columns),
-        "accuracy": round(accuracy * 100, 2)
+        "experiment": experiment_name,
+        "features_used": len(selected_columns),
+        "features_removed": len(removed_features),
+        "accuracy": accuracy,
+        "macro_f1": macro_f1,
+        "log_loss": validation_log_loss
     })
 
+output_dir = Path("results/ablation")
+output_dir.mkdir(parents=True, exist_ok=True)
 
 results_df = pd.DataFrame(results)
-results_df.to_csv(data_dir / "ablation_results.csv", index=False)
+results_df.to_csv(output_dir / "ablation_results.csv", index=False)
 
-print("Ablation results saved.")
-
+print("\nAblation results saved to:", output_dir)
