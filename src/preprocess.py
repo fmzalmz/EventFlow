@@ -74,3 +74,15 @@ for chunk in pd.read_csv(
         header=chunk.index[0] == 0,
         index=False
     )
+
+for chunk in pd.read_csv(
+    data_dir / "eventflow_test.csv",
+    chunksize=100000
+):
+    chunk[sensor_columns] = chunk[sensor_columns].fillna(sensor_medians)
+    chunk.to_csv(
+        data_dir / "eventflow_test_clean.csv",
+        mode="a" if chunk.index[0] > 0 else "w",
+        header=chunk.index[0] == 0,
+        index=False
+    )
