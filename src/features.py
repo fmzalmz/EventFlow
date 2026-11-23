@@ -85,3 +85,5 @@ print("\nTest label columns:")
 test_labels = pd.read_csv(data_dir / "eventflow_test_labels.csv")
 print(test_labels.columns.tolist())
 print(test_labels.head())
+train_labels.name = "next_event"
+train_labels.to_csv(data_dir / "train_labels.csv")
