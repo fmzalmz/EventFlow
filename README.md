@@ -1,154 +1,90 @@
+
 # EventFlow: Temporal Event Prediction
 
-**Team:** Deep_Minds
+Team: Deep_Minds
 
-## Project Overview
+AI2210 – Deep Learning & Neural Networks
 
-EventFlow is a deep learning project that focuses on predicting the next operational event from historical event sequences.
+## Overview
 
-The project uses timestamped event data, sensor measurements and historical patterns to predict the probability of the next event.
+EventFlow predicts the next event in a sequence using historical events and sensor measurements. We compare Logistic Regression, MLP and GRU models, study the effect of feature engineering and generate new event sequences.
 
-The project explores different machine learning and deep learning approaches, including Logistic Regression, Multi-Layer Perceptron (MLP) and Gated Recurrent Unit (GRU) models.
+## Installation
 
-It also includes feature engineering, model evaluation and generative event sequence analysis.
+Python 3.12 is required.
 
-## Project Structure
-
-The repository is organized into the following main directories and files:
-
-```text
-EventFlow/
-│
-├── data/                   # Project datasets
-│
-├── results/                # Generated outputs and experiment results
-│
-├── src/                    # Source code modules
-│
-├── gru_model.py             # GRU model implementation
-├── prepare_data.py          # Data preprocessing pipeline
-├── prepare_features.py      # Feature engineering pipeline
-├── run_gru.py               # GRU training and evaluation
-├── run_generation.py        # Sequence generation pipeline
-├── sequence_generation.py  # Sequence generation functions
-│
-├── requirements.txt         # Project dependencies
-├── README.md                # Project documentation
-└── .gitignore               # Git ignored files
-
+```bash
+git clone https://github.com/fmzalmz/EventFlow.git
+cd EventFlow
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-## Installation and Setup
+## Dataset
 
-### Requirements
+Download the EventFlow dataset provided for the course and place these files in the `data/` folder:
 
-- Python 3.12
-- NumPy
-- Pandas
-- SciPy
-- Scikit-learn
-- PyTorch
-- Joblib
-- Matplotlib
-- OpenPyXL
+- `eventflow_train.csv`
+- `eventflow_test.csv`
+- `eventflow_test_labels.csv`
 
-### Installation
+The dataset is not included in this repository. The test labels are reserved for final evaluation and must not be used for training or model selection.
 
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/deepminds2026/EventFlow.git
-   ```
-
-2. Navigate to the project directory:
-
-   ```bash
-   cd EventFlow
-   ```
-
-3. Create and activate a virtual environment:
-
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate
-   ```
-
-4. Install the dependencies:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
 ## Running the Project
 
-The project pipeline consists of the following stages:
+Run the following commands in order from the project directory.
 
-1. Data preprocessing
-2. Feature engineering
-3. GRU model training and evaluation
-4. Event sequence generation
-
-To execute the pipeline, run the following commands from the project directory:
+### Data Preparation
 
 ```bash
 python prepare_data.py
 python prepare_features.py
+```
+
+### Baseline Models
+
+```bash
+python src/logistic_regression.py
+python src/mlp.py
+```
+
+### Models with Engineered Features
+
+```bash
+python src/logistic_regression_engineered.py
+python src/mlp_engineered.py
+```
+
+### Ablation and Evaluation
+
+```bash
+python src/ablation.py
+python src/evaluate_models.py
+```
+
+### GRU
+
+```bash
 python run_gru.py
+```
+
+### Sequence Generation
+
+```bash
 python run_generation.py
 ```
 
-The generated outputs and experiment results are saved in the `results/` directory.
+## Model Evaluation
 
-## Generated Outputs
+Log Loss is the main evaluation metric. Accuracy and Macro F1-score are also used to compare the models.
 
-The project saves its generated files and experiment results in the `results/` directory.
+Ablation experiments measure how different feature groups affect prediction performance.
 
-The main output folders are:
+## Sequence Generation
 
-- `preprocessing/` – Preprocessed data and preprocessing summary.
-- `feature_engineering/` – Engineered features and feature engineering summary.
-- `gru_prediction/` – Trained GRU model, model weights, comparison results, and training history.
-- `sequence_generation/` – Generated event sequences, figures, and generation summary.
+Generated event sequences are compared with real sequences using unigram, bigram and trigram distributions, Jensen-Shannon divergence and sequence uniqueness.
 
-These outputs allow the experiments and results to be reviewed and analyzed after running the project pipeline.
+## Results
 
-## Models and Evaluation
-
-EventFlow compares three machine learning approaches for predicting the next event.
-
-### Logistic Regression
-
-Logistic Regression is used as a baseline model. It provides a simple reference for evaluating whether more advanced models improve prediction performance.
-
-### Multi-Layer Perceptron (MLP)
-
-The MLP is a neural network that learns nonlinear relationships between input features and the next event. The project evaluates MLP models using baseline and engineered features.
-
-### Gated Recurrent Unit (GRU)
-
-The GRU is a recurrent neural network designed to process sequential information. It uses chronological windows of previous event records to predict the next event.
-
-### Evaluation Metrics
-
-The models are evaluated using three metrics:
-
-- **Log Loss:** Measures the quality of predicted probabilities. Lower values indicate better performance.
-- **Accuracy:** Measures the proportion of correctly predicted events. Higher values indicate better performance.
-- **Macro F1-Score:** Measures classification performance across all event classes, giving each class equal importance.
-
-Validation results are used to compare the models and assess the effect of feature engineering.
-
-## Event Sequence Generation
-
-EventFlow also includes a generative component that produces synthetic event sequences.
-
-The generation process uses patterns learned from the training data to create new sequences of operational events.
-
-The generated sequences are evaluated by comparing them with real event sequences using:
-
-- **Unigram Distribution:** Compares the frequencies of individual event types.
-- **Bigram Distribution:** Compares the frequencies of consecutive event pairs.
-- **Trigram Distribution:** Compares the frequencies of consecutive groups of three events.
-- **Jensen-Shannon Divergence:** Measures the difference between real and generated event distributions. Lower values indicate greater similarity.
-- **Sequence Uniqueness:** Measures the proportion of generated sequences that are distinct.
-
-These evaluations help assess whether the generated sequences reproduce realistic event patterns while maintaining diversity.
+Model results, confusion matrices, ablation results and generated sequences are saved in the `results/` folder.
