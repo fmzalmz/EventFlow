@@ -1,38 +1,7 @@
 """
-EVENTFLOW - SCRIPT 02: DATA PREPROCESSING
-
-Input files (same folder as this script):
-    eventflow_train.csv
-    eventflow_test.csv
-    eventflow_test_labels.csv
-
-Output files (exactly two):
-    results/preprocessing/preprocessed_data.joblib
-    results/preprocessing/preprocessing_summary.txt
-
-What this script does:
-    1. Loads and checks the three datasets.
-    2. Sorts event histories by sequence_id and event_index.
-    3. Builds the training target by shifting event_type within each sequence.
-    4. Splits complete training sequences into training and validation groups.
-    5. Fits imputers, encoders and scaling using training-split data only.
-    6. Transforms validation data and the final observed event of each test sequence.
-    7. Saves reusable matrices, labels, class names and preprocessing objects.
-
-Important:
-    - Test labels are checked for alignment, but are NOT used for fitting,
-      target construction, validation splitting, encoding, or preprocessing.
-    - The test feature matrix contains one row per test sequence: its final
-      observed event, which is the input for next-event prediction.
-    - The final event of each training sequence is not a training example
-      because its next event is not present in that training sequence.
-    - No original CSV file is modified.
-
-Run:
-    python 02_data_preprocessing.py
-
-Dependencies:
-    pip install pandas numpy scikit-learn scipy joblib
+Prepare data for next-event prediction.
+Split data by sequence and fit preprocessing on training data only.
+Test labels are checked for alignment, not used for training.
 """
 
 import os
@@ -53,9 +22,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 warnings.filterwarnings("ignore")
 
 
-# ============================================================
-# 1. CONFIGURATION
-# ============================================================
+# Configuration
 
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -119,9 +86,7 @@ CATEGORICAL_CANDIDATES = [
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
-# ============================================================
-# 2. HELPER FUNCTIONS
-# ============================================================
+# Helper functions
 
 def heading(text):
     print("\n" + "=" * 78)
@@ -255,9 +220,7 @@ def format_matrix_shape(matrix):
     return f"{matrix.shape[0]:,} rows x {matrix.shape[1]:,} features"
 
 
-# ============================================================
-# 3. LOAD AND CHECK DATASETS
-# ============================================================
+# Load and check datasets
 
 heading("EVENTFLOW - SCRIPT 02: DATA PREPROCESSING")
 
@@ -320,9 +283,7 @@ if set(train_feature_columns) != set(test_feature_columns):
 test_raw = test_raw[train_feature_columns].copy()
 
 
-# ============================================================
-# 4. CHECK IDS AND SORT CHRONOLOGICALLY
-# ============================================================
+# Check ids and sort chronologically
 
 heading("1. SEQUENCE AND CHRONOLOGY CHECKS")
 
@@ -421,9 +382,7 @@ if missing_test_labels or extra_test_labels:
 print("[OK] Sequence IDs and event positions passed the checks.")
 
 
-# ============================================================
-# 5. CREATE NEXT-EVENT TRAINING TARGETS
-# ============================================================
+# Create next-event training targets
 
 heading("2. CONSTRUCTING NEXT-EVENT TARGETS")
 
@@ -497,9 +456,7 @@ if len(all_sequence_ids) != train_sequence_count:
     )
 
 
-# ============================================================
-# 6. SPLIT BY SEQUENCE, NOT BY ROW
-# ============================================================
+# Split by sequence, not by row
 
 heading("3. SEQUENCE-LEVEL TRAIN / VALIDATION SPLIT")
 
@@ -553,9 +510,7 @@ print(
 )
 
 
-# ============================================================
-# 7. PREPARE MODEL INPUT COLUMNS
-# ============================================================
+# Prepare model input columns
 
 heading("4. PREPARING MODEL INPUT FEATURES")
 
@@ -631,9 +586,7 @@ print(f"  - {TARGET_COLUMN} (prediction target)")
 print("  - _target_id (internal encoded target)")
 
 
-# ============================================================
-# 8. FIT PREPROCESSING ON TRAINING SPLIT ONLY
-# ============================================================
+# Fit preprocessing on training split only
 
 heading("5. FITTING PREPROCESSING")
 
@@ -688,9 +641,7 @@ print(f"Training target rows:        {len(y_train):,}")
 print(f"Validation target rows:      {len(y_validation):,}")
 
 
-# ============================================================
-# 9. PREPARE TEST INPUTS
-# ============================================================
+# Prepare test inputs
 
 heading("6. PREPARING TEST SEQUENCE PREFIXES")
 
@@ -739,9 +690,7 @@ print(f"Processed test matrix:      {format_matrix_shape(X_test)}")
 print("[OK] Test data transformed without fitting on test data.")
 
 
-# ============================================================
-# 10. CLASS DISTRIBUTION AND VALIDATION CHECKS
-# ============================================================
+# Class distribution and validation checks
 
 heading("7. TARGET AND VALIDATION CHECKS")
 
@@ -798,9 +747,7 @@ if missing_validation_classes:
     )
 
 
-# ============================================================
-# 11. PACKAGE REUSABLE OUTPUT
-# ============================================================
+# Package reusable output
 
 heading("8. SAVING PREPROCESSED DATA")
 
@@ -869,9 +816,7 @@ except Exception as error:
     sys.exit(1)
 
 
-# ============================================================
-# 12. WRITE PREPROCESSING SUMMARY
-# ============================================================
+# Write preprocessing summary
 
 summary = []
 
@@ -1000,9 +945,7 @@ except Exception as error:
     sys.exit(1)
 
 
-# ============================================================
-# 13. FINAL COMMAND PROMPT REPORT
-# ============================================================
+# Final command prompt report
 
 heading("PREPROCESSING COMPLETED")
 

@@ -1,30 +1,7 @@
-
 """
-EVENTFLOW - SCRIPT 03: FEATURE ENGINEERING
-
-INPUTS:
-    eventflow_train.csv
-    eventflow_test.csv
-    results/preprocessing/preprocessed_data.joblib
-
-OUTPUTS:
-    results/feature_engineering/engineered_data.joblib
-    results/feature_engineering/feature_engineering_summary.txt
-
-FEATURES:
-    1. Previous event history (1, 2 and 3 events back)
-    2. Time since previous event
-    3. Rolling sensor averages and standard deviations
-    4. Temperature probe differences
-    5. Vibration probe differences
-    6. Recent event frequencies
-
-IMPORTANT:
-    - Features are calculated separately within each sequence.
-    - No future events are used.
-    - The Script 02 train/validation split is preserved.
-    - Preprocessing is fitted on training rows only.
-    - Test labels are not loaded or used.
+Create event history, timing and sensor features.
+Calculate features within each sequence without using future events.
+Preserve the original split and fit preprocessing on training data only.
 """
 
 import os
@@ -45,9 +22,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 warnings.filterwarnings("ignore")
 
 
-# ============================================================
-# 1. CONFIGURATION
-# ============================================================
+# Configuration
 
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -107,9 +82,7 @@ ROLLING_WINDOWS = [5, 10]
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
-# ============================================================
-# 2. HELPER FUNCTIONS
-# ============================================================
+# Helper functions
 
 def heading(message):
     print("\n" + "=" * 75)
@@ -211,9 +184,7 @@ def matrix_shape(matrix):
     )
 
 
-# ============================================================
-# 3. FEATURE ENGINEERING FUNCTION
-# ============================================================
+# Feature engineering function
 
 def engineer_features(dataframe, dataset_name):
 
@@ -390,9 +361,7 @@ def engineer_features(dataframe, dataset_name):
     return result
 
 
-# ============================================================
-# 4. LOAD DATA
-# ============================================================
+# Load data
 
 heading("EVENTFLOW - SCRIPT 03")
 
@@ -455,9 +424,7 @@ print(
 )
 
 
-# ============================================================
-# 5. VALIDATE AND SORT DATA
-# ============================================================
+# Validate and sort data
 
 heading("1. DATA VALIDATION")
 
@@ -530,9 +497,7 @@ if train_ids.intersection(test_ids):
     )
 
 
-# ============================================================
-# 6. RECREATE SCRIPT 02 VALIDATION SPLIT
-# ============================================================
+# Recreate script 02 validation split
 
 heading("2. RECREATING VALIDATION SPLIT")
 
@@ -639,9 +604,7 @@ print(
 print("[OK] Script 02 split reproduced exactly.")
 
 
-# ============================================================
-# 7. CREATE ENGINEERED FEATURES
-# ============================================================
+# Create engineered features
 
 heading("3. FEATURE ENGINEERING")
 
@@ -656,9 +619,7 @@ test_engineered = engineer_features(
 )
 
 
-# ============================================================
-# 8. SELECT MODELING ROWS
-# ============================================================
+# Select modeling rows
 
 heading("4. SELECTING MODELING ROWS")
 
@@ -701,9 +662,7 @@ if len(test_last_events) != test_raw[SEQUENCE].nunique():
     )
 
 
-# ============================================================
-# 9. ENCODE TARGETS
-# ============================================================
+# Encode targets
 
 class_names = preprocessing_data["class_names"]
 
@@ -771,9 +730,7 @@ print(
 )
 
 
-# ============================================================
-# 10. DEFINE FEATURE GROUPS
-# ============================================================
+# Define feature groups
 
 heading("5. DEFINING FEATURE GROUPS")
 
@@ -874,9 +831,7 @@ print(
 )
 
 
-# ============================================================
-# 11. FIT ENGINEERED PREPROCESSOR
-# ============================================================
+# Fit engineered preprocessor
 
 heading("6. FITTING PREPROCESSING")
 
@@ -929,9 +884,7 @@ print(
 )
 
 
-# ============================================================
-# 12. RETAIN SCRIPT 02 BASELINE MATRICES
-# ============================================================
+# Retain script 02 baseline matrices
 
 heading("7. RETAINING BASELINE MATRICES")
 
@@ -976,9 +929,7 @@ print(
 print("[OK] Baseline and engineered rows match.")
 
 
-# ============================================================
-# 13. SAVE REUSABLE ARTIFACT
-# ============================================================
+# Save reusable artifact
 
 heading("8. SAVING ENGINEERED DATA")
 
@@ -1105,9 +1056,7 @@ print(
 )
 
 
-# ============================================================
-# 14. WRITE SUMMARY
-# ============================================================
+# Write summary
 
 summary = [
 
@@ -1269,9 +1218,7 @@ print("[OK] Summary saved.")
 print(SUMMARY_FILE)
 
 
-# ============================================================
-# 15. FINAL REPORT
-# ============================================================
+# Final report
 
 heading("FEATURE ENGINEERING COMPLETED")
 
