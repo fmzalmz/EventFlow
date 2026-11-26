@@ -246,5 +246,3 @@ def run_generation_pipeline(
 if __name__ == "__main__":
 
     run_generation_pipeline()
-
-

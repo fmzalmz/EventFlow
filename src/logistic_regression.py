@@ -1,30 +1,56 @@
-import pandas as pd
+
 from pathlib import Path
+
+import joblib
+import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import accuracy_score, f1_score, log_loss
 
-data_dir = Path("data")
 
-features = pd.read_csv(data_dir / "train_features.csv", index_col="sequence_id")
-labels = pd.read_csv(data_dir / "train_labels.csv", index_col="sequence_id")
+data = joblib.load("results/feature_engineering/engineered_data.joblib")
 
-X = features
-y = labels["next_event"]
+X_train = data["X_train_baseline"]
+X_val = data["X_validation_baseline"]
+y_train = data["y_train"]
+y_val = data["y_validation"]
 
-X_train, X_val, y_train, y_val = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+print("Training examples:", X_train.shape[0])
+print("Validation examples:", X_val.shape[0])
+print("Number of features:", X_train.shape[1])
+
+model = LogisticRegression(
+    solver="lbfgs",
+    max_iter=300,
+    random_state=42
 )
 
-scaler = StandardScaler()
-X_train = scaler.fit_transform(X_train)
-X_val = scaler.transform(X_val)
-
-model = LogisticRegression(max_iter=1000)
+print("Training Logistic Regression...")
 model.fit(X_train, y_train)
 
 predictions = model.predict(X_val)
+probabilities = model.predict_proba(X_val)
 
-print("Validation accuracy:", accuracy_score(y_val, predictions))
-print("Validation accuracy (%):", round(accuracy_score(y_val, predictions) * 100, 2))
+accuracy = accuracy_score(y_val, predictions)
+macro_f1 = f1_score(y_val, predictions, average="macro", zero_division=0)
+validation_log_loss = log_loss(y_val, probabilities, labels=model.classes_)
+
+print("Validation accuracy:", round(accuracy, 4))
+print("Validation macro F1:", round(macro_f1, 4))
+print("Validation log loss:", round(validation_log_loss, 4))
+
+output_dir = Path("results/logistic_regression")
+output_dir.mkdir(parents=True, exist_ok=True)
+
+joblib.dump(model, output_dir / "logistic_regression_model.joblib")
+
+results = pd.DataFrame([{
+    "model": "Logistic Regression",
+    "features": "baseline",
+    "accuracy": accuracy,
+    "macro_f1": macro_f1,
+    "log_loss": validation_log_loss
+}])
+
+results.to_csv(output_dir / "logistic_regression_results.csv", index=False)
+
+print("Results saved to:", output_dir)

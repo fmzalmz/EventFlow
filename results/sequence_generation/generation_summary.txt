@@ -1,6 +1,6 @@
 EVENTFLOW - SEQUENCE GENERATION SUMMARY
 ===========================================================================
-Created: 2026-11-22 18:28:42
+Created: 2026-11-23 22:00:52
 
 1. GENERATIVE ANALYSIS
 Generative architecture: Event-only GRU
@@ -8,7 +8,7 @@ Training: From scratch
 Generative training data: Training sequences only
 Comparison data: Held-out validation sequences
 Generative epochs: 3
-Training time (seconds): 9.63
+Training time (seconds): 10.06
 Validation prefixes: 40
 Generated rollouts: 200
 Rollouts per prefix: 5

@@ -1,7 +1,7 @@
 EVENTFLOW - PREPROCESSING SUMMARY
 ========================================================================
-Created: 2026-11-22 18:07:56
-Project folder: /Users/rowda.alneyadi/EventFlow
+Created: 2026-11-23 19:10:49
+Project folder: /Users/fatima.almazrouei/Desktop/EventFlow
 
 1. INPUT DATASETS
 Training event rows: 1,203,963
@@ -123,8 +123,8 @@ COMPONENT_REPLACED  12193       5.109
 - Original input CSV files were not modified.
 
 11. OUTPUT FILES
-/Users/rowda.alneyadi/EventFlow/results/preprocessing/preprocessed_data.joblib
-/Users/rowda.alneyadi/EventFlow/results/preprocessing/preprocessing_summary.txt
+/Users/fatima.almazrouei/Desktop/EventFlow/results/preprocessing/preprocessed_data.joblib
+/Users/fatima.almazrouei/Desktop/EventFlow/results/preprocessing/preprocessing_summary.txt
 
 12. IMPORTANT NOTES
 - X matrices may be sparse scipy matrices. Check with scipy.sparse.issparse() before converting them.

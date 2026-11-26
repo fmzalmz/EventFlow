@@ -1,6 +1,6 @@
 EVENTFLOW - FEATURE ENGINEERING SUMMARY
 ===========================================================================
-Created: 2026-11-22 18:10:44
+Created: 2026-11-23 19:14:44
 
 1. INPUT DATA
 Training rows: 1,203,963
@@ -67,5 +67,5 @@ Feature engineering does not guarantee better performance.
 Script 04 must evaluate the features using validation log loss.
 
 10. OUTPUT FILES
-/Users/rowda.alneyadi/EventFlow/results/feature_engineering/engineered_data.joblib
-/Users/rowda.alneyadi/EventFlow/results/feature_engineering/feature_engineering_summary.txt
+/Users/fatima.almazrouei/Desktop/EventFlow/results/feature_engineering/engineered_data.joblib
+/Users/fatima.almazrouei/Desktop/EventFlow/results/feature_engineering/feature_engineering_summary.txt

@@ -1,0 +1,2 @@
+model,features,accuracy,macro_f1,log_loss
+Logistic Regression,engineered,0.480582219186921,0.22833234159367014,1.6476491689682007
