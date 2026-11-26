@@ -9,3 +9,4 @@ data/*.csv
 data/sensor_medians.json
 *.joblib
 data/*_report.txt
+*.pt
