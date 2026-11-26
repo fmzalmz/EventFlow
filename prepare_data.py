@@ -158,19 +158,11 @@ def require_columns(dataframe, required_columns, dataset_name):
 
 
 def make_one_hot_encoder():
-    """Support both newer and older scikit-learn versions."""
-    try:
-        return OneHotEncoder(
-            handle_unknown="ignore",
-            sparse_output=True,
-            dtype=np.float32
-        )
-    except TypeError:
-        return OneHotEncoder(
-            handle_unknown="ignore",
-            sparse=True,
-            dtype=np.float32
-        )
+    return OneHotEncoder(
+        handle_unknown="ignore",
+        sparse_output=True,
+        dtype=np.float32
+    )
 
 
 def make_preprocessor(numeric_columns, categorical_columns):

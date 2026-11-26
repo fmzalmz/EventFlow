@@ -118,20 +118,11 @@ def heading(message):
 
 
 def create_encoder():
-
-    try:
-        return OneHotEncoder(
-            handle_unknown="ignore",
-            sparse_output=True,
-            dtype=np.float32
-        )
-
-    except TypeError:
-        return OneHotEncoder(
-            handle_unknown="ignore",
-            sparse=True,
-            dtype=np.float32
-        )
+    return OneHotEncoder(
+        handle_unknown="ignore",
+        sparse_output=True,
+        dtype=np.float32
+    )
 
 
 def create_preprocessor(numeric_columns, categorical_columns):
