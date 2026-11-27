@@ -1,0 +1,2 @@
+model,features,accuracy,macro_f1,log_loss
+Deep MLP,engineered,0.48455837065776186,0.23840627327517547,1.635982871055603
