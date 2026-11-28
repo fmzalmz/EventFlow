@@ -8,9 +8,7 @@ experiments = [
     ("logistic_regression", "Baseline Logistic Regression"),
     ("logistic_regression_engineered", "Engineered Logistic Regression"),
     ("mlp", "Baseline MLP"),
-    ("mlp_engineered", "Engineered MLP"),
-    ("mlp_deep", "Deep MLP"),
-    ("mlp_deep_tuned", "Tuned Deep MLP")
+    ("mlp_engineered", "Engineered MLP")
 ]
 
 records = []

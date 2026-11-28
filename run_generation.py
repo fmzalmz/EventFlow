@@ -1,7 +1,5 @@
 
-# EventFlow - Execute Sequence Generation Pipeline
 
-# 1. Imports
 
 from pathlib import Path
 import joblib
@@ -18,7 +16,6 @@ from sequence_generation import (
 )
 
 
-# 2. File Configuration
 
 PROJECT_DIR = Path(__file__).resolve().parent
 
@@ -43,7 +40,6 @@ OUTPUT_DIR = (
 NUMBER_OF_CLASSES = 14
 
 
-# 3. Complete Generation Pipeline
 
 def run_generation_pipeline(
     train_file=TRAIN_FILE,
@@ -62,7 +58,6 @@ def run_generation_pipeline(
     print("=" * 60)
 
 
-    # 4. Check Required Files
 
     for path in [
         train_file,
@@ -78,7 +73,6 @@ def run_generation_pipeline(
     print("All required files found.")
 
 
-    # 5. Load Saved Artifacts
 
     feature_data = joblib.load(feature_file)
     model_data = joblib.load(model_file)
@@ -87,7 +81,6 @@ def run_generation_pipeline(
     print("Model artifact loaded.")
 
 
-    # 6. Retrieve Class Names and Sequence IDs
 
     class_names = [
         str(x)
@@ -111,7 +104,6 @@ def run_generation_pipeline(
     print("Number of event classes:", len(class_names))
 
 
-    # 7. Prepare Real Event Histories
 
     print("\nPreparing event sequences...")
 
@@ -125,7 +117,6 @@ def run_generation_pipeline(
     )
 
 
-    # 8. Train the Event Generation GRU
 
     print("\nTraining generation model...")
 
@@ -137,7 +128,6 @@ def run_generation_pipeline(
     )
 
 
-    # 9. Generate Validation Rollouts
 
     print("\nGenerating stochastic continuations...")
 
@@ -152,7 +142,6 @@ def run_generation_pipeline(
     )
 
 
-    # 10. Evaluate Generated Sequences
 
     print("\nEvaluating generated sequences...")
 
@@ -165,7 +154,6 @@ def run_generation_pipeline(
     )
 
 
-    # 11. Create N-gram Comparison Tables
 
     bigram_df, trigram_df = (
         create_ngram_comparison_tables(
@@ -176,7 +164,6 @@ def run_generation_pipeline(
     )
 
 
-    # 12. Configure Output Files
 
     output_dir.mkdir(
         parents=True,
@@ -194,7 +181,6 @@ def run_generation_pipeline(
     )
 
 
-    # 13. Save Figures
 
     save_generation_figures(
         diagnostics_df,
@@ -204,7 +190,6 @@ def run_generation_pipeline(
     )
 
 
-    # 14. Save Excel Workbook
 
     save_generation_results(
         diagnostics_df,
@@ -217,7 +202,6 @@ def run_generation_pipeline(
     )
 
 
-    # 15. Save Text Summary
 
     save_generation_summary(
         diagnostics_df,
@@ -229,7 +213,6 @@ def run_generation_pipeline(
     )
 
 
-    # 16. Finish
 
     print("\n" + "=" * 60)
     print("SEQUENCE GENERATION COMPLETED")
@@ -241,7 +224,6 @@ def run_generation_pipeline(
     print("Results saved to:", output_dir)
 
 
-# 17. Execute Pipeline
 
 if __name__ == "__main__":
 

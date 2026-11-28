@@ -1,4 +1,3 @@
-
 # EventFlow: Temporal Event Prediction
 
 Team: Deep_Minds
@@ -7,7 +6,7 @@ AI2210 – Deep Learning & Neural Networks
 
 ## Overview
 
-EventFlow predicts the next event in a sequence using historical events and sensor measurements. We compare Logistic Regression, MLP and GRU models, study the effect of feature engineering and generate new event sequences.
+EventFlow predicts the next event in a sequence using historical events and sensor measurements. We compare Logistic Regression, MLP and GRU models, study the effect of feature engineering, and generate new event sequences.
 
 ## Installation
 
@@ -29,104 +28,94 @@ Download the EventFlow dataset provided for the course and place these files in 
 - `eventflow_test.csv`
 - `eventflow_test_labels.csv`
 
-The dataset is not included in this repository. The test labels are reserved for final evaluation and must not be used for training or model selection.
+The dataset is not included in this repository. The test labels are used only for the final evaluation in `src/final_prediction.py`, never for training or model selection.
 
 ## Running the Project
 
-Run the following commands in order from the project directory.
+Run the following commands in order from the project folder.
 
-### Exploratory Data Analysis (Optional)
+### 1. Data Exploration (optional)
 
 ```bash
 python src/explore_data.py
 ```
 
-This script examines dataset dimensions, sequence lengths, event frequencies, missing values and data quality without accessing test labels.
-
-### Data Preparation
+### 2. Data Preparation
 
 ```bash
 python prepare_data.py
 python prepare_features.py
 ```
 
-### Baseline Models
+`prepare_data.py` creates next-event targets, splits the training data by sequence (80% training, 20% validation) and fits preprocessing on the training split only.
+
+`prepare_features.py` adds history, timing and sensor features calculated only from current and earlier events, and reuses the same split.
+
+### 3. Baseline Models
 
 ```bash
 python src/logistic_regression.py
 python src/mlp.py
 ```
 
-Our baseline adapts the provided course template. It includes event index and timestamp as numerical features and treats shift code as numerical rather than categorical. All model comparisons use the same sequence-level validation split.
+These use only the current event row. The baseline follows the course template, except that it includes event index and timestamp as numerical features and treats shift code as numerical.
 
-### Models with Engineered Features
+### 4. Models with Engineered Features and Tuning
 
 ```bash
 python src/logistic_regression_engineered.py
 python src/mlp_engineered.py
 ```
 
-### Additional MLP Experiments
+Logistic Regression is tuned over `C = 0.1, 1.0, 10.0`. The MLP is tuned over hidden layers `(64,), (64, 64), (128, 64)`. The best setting is selected by validation Log Loss.
 
-```bash
-python src/mlp_deep.py
-python src/mlp_deep_tuned.py
-```
-
-These experiments evaluate deeper MLP architectures and hyperparameter tuning using engineered features.
-
-### Ablation and Evaluation
-
-```bash
-python src/ablation.py
-python src/ablation_mlp.py
-python src/evaluate_models.py
-```
-
-### GRU
+### 5. GRU
 
 ```bash
 python run_gru.py
 ```
 
-### Sequence Generation
+The GRU reads windows of recent events and learns patterns from the event history directly.
+
+### 6. Ablation Study
 
 ```bash
-python run_generation.py
+python src/ablation_mlp.py
 ```
 
-### Consolidated Model Comparison
+Removes one engineered feature group at a time from the MLP and measures the change in validation Log Loss.
+
+### 7. Results Table
 
 ```bash
 python src/compare_models.py
 ```
 
-This script combines all eight validation experiments and ranks them by Log Loss. The consolidated results are saved in `results/comparison/validation_comparison.csv`.
+Combines the best validation result of each model, ranked by Log Loss, in `results/comparison/validation_comparison.csv`.
 
-### Final Training and Test Evaluation
+### 8. Final Training and Test Evaluation
 
 ```bash
 python -m src.final_prediction
-python src/evaluate_final.py
 ```
 
-The engineered MLP is selected based on validation Log Loss. The preprocessor and model are refitted on all 1,197,463 supervised training examples using the selected hyperparameters.
+Retrains the validation-selected MLP on all training data, predicts a probability distribution over the 14 event classes for each of the 900 test sequences, and evaluates it with the test labels.
 
-The final model predicts a probability distribution over 14 event classes for each of the 900 test sequences. During preprocessing, only test sequence IDs are loaded to verify alignment. Actual test target values are loaded only during final evaluation.
+### 9. Sequence Generation
 
-## Model Evaluation
+```bash
+python run_generation.py
+```
 
-Log Loss is the main evaluation metric. Accuracy and Macro F1-score are also used to compare the models.
+Trains an event-only GRU and generates several continuations from held-out validation prefixes by sampling from the predicted probabilities. Generated and real continuations are compared using event-frequency, bigram and trigram Jensen-Shannon divergence and sequence uniqueness.
 
-Ablation experiments measure how different feature groups affect prediction performance.
+## Evaluation
 
-## Sequence Generation
-
-Generated event sequences are compared with real sequences using unigram, bigram and trigram distributions, Jensen-Shannon divergence and sequence uniqueness.
+Log Loss is the main evaluation metric. Accuracy and Macro F1-score are also reported.
 
 ## Results
 
-Model results, confusion matrices, ablation results and generated sequences are saved in the `results/` folder.
+All results are saved in the `results/` folder. Each tuning script saves every setting it tried, sorted by validation Log Loss.
 
 ### Final Test Results
 
@@ -136,12 +125,9 @@ Model results, confusion matrices, ablation results and generated sequences are 
 | Accuracy | 52.78% |
 | Macro F1-score | 0.2286 |
 
-The final evaluation outputs are saved in `results/final_prediction/`:
+The final outputs are saved in `results/final_prediction/`:
 
-- `test_predictions.csv`: Predicted probabilities for all 900 test sequences across 14 event classes.
-- `test_results.csv`: Final test evaluation metrics.
-- `test_classification_report.txt`: Per-class test performance.
-- `test_confusion_matrix.csv`: Final test prediction errors.
-- `final_model.joblib`: Trained model, fitted preprocessor and class mappings.
-
-The saved model file is generated locally when the final prediction script is executed.
+- `test_predictions.csv`: predicted probabilities for all 900 test sequences.
+- `test_results.csv`: final test metrics.
+- `test_classification_report.txt`: per-class test performance.
+- `test_confusion_matrix.csv`: final test prediction errors.

@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import joblib
@@ -18,42 +17,48 @@ print("Training examples:", X_train.shape[0])
 print("Validation examples:", X_val.shape[0])
 print("Number of features:", X_train.shape[1])
 
-model = LogisticRegression(
-    solver="lbfgs",
-    max_iter=300,
-    random_state=42
-)
-
-print("Training engineered Logistic Regression...")
-model.fit(X_train, y_train)
-
-predictions = model.predict(X_val)
-probabilities = model.predict_proba(X_val)
-
-accuracy = accuracy_score(y_val, predictions)
-macro_f1 = f1_score(y_val, predictions, average="macro", zero_division=0)
-validation_log_loss = log_loss(y_val, probabilities, labels=model.classes_)
-
-print("Validation accuracy:", round(accuracy, 4))
-print("Validation macro F1:", round(macro_f1, 4))
-print("Validation log loss:", round(validation_log_loss, 4))
-
 output_dir = Path("results/logistic_regression_engineered")
 output_dir.mkdir(parents=True, exist_ok=True)
 
-joblib.dump(model, output_dir / "logistic_regression_engineered_model.joblib")
+results = []
+best_loss = None
 
-results = pd.DataFrame([{
-    "model": "Logistic Regression",
-    "features": "engineered",
-    "accuracy": accuracy,
-    "macro_f1": macro_f1,
-    "log_loss": validation_log_loss
-}])
+for c_value in [0.1, 1.0, 10.0]:
+    print("\nTraining Logistic Regression with C =", c_value)
 
-results.to_csv(
-    output_dir / "logistic_regression_engineered_results.csv",
-    index=False
-)
+    model = LogisticRegression(
+        C=c_value,
+        solver="lbfgs",
+        max_iter=300,
+        random_state=42
+    )
+    model.fit(X_train, y_train)
 
-print("Results saved to:", output_dir)
+    predictions = model.predict(X_val)
+    probabilities = model.predict_proba(X_val)
+
+    accuracy = accuracy_score(y_val, predictions)
+    macro_f1 = f1_score(y_val, predictions, average="macro", zero_division=0)
+    validation_log_loss = log_loss(y_val, probabilities, labels=model.classes_)
+
+    print("Validation log loss:", round(validation_log_loss, 4))
+
+    results.append({
+        "model": "Logistic Regression",
+        "features": "engineered",
+        "C": c_value,
+        "accuracy": accuracy,
+        "macro_f1": macro_f1,
+        "log_loss": validation_log_loss
+    })
+
+    if best_loss is None or validation_log_loss < best_loss:
+        best_loss = validation_log_loss
+        joblib.dump(model, output_dir / "logistic_regression_engineered_model.joblib")
+
+results = pd.DataFrame(results).sort_values("log_loss")
+results.to_csv(output_dir / "logistic_regression_engineered_results.csv", index=False)
+
+print("\nTuning results (best first):")
+print(results.to_string(index=False))
+print("\nResults saved to:", output_dir)

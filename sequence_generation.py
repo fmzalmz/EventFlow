@@ -1,7 +1,5 @@
 
-# EventFlow - Sequence Generation
 
-# 1. Imports
 
 import numpy as np
 import pandas as pd
@@ -12,7 +10,6 @@ import time
 from torch.utils.data import TensorDataset, DataLoader
 
 
-# 2. Configuration
 
 RANDOM_STATE = 42
 
@@ -31,7 +28,6 @@ np.random.seed(RANDOM_STATE)
 torch.manual_seed(RANDOM_STATE)
 
 
-# 3. Event Training Windows
 
 def create_event_training_windows(
     sequences,
@@ -87,7 +83,6 @@ def create_event_training_windows(
     return contexts, targets
 
 
-# 4. Sequence Generation GRU Architecture
 
 class EventGenerationGRU(nn.Module):
 
@@ -130,7 +125,6 @@ class EventGenerationGRU(nn.Module):
 
 
 
-# 5. Train the Sequence Generation Model
 
 def train_generation_model(
     train_sequences,
@@ -212,7 +206,6 @@ def train_generation_model(
 
 
 
-# 6. Stochastic Sampling
 
 def sample_next_event(
     model,
@@ -260,7 +253,6 @@ def sample_next_event(
     return int(sampled)
 
 
-# 7. Generate Future Events
 
 def generate_continuation(
     model,
@@ -291,7 +283,6 @@ def generate_continuation(
 
 
 
-# 8. Validation Prefixes and Rollouts
 
 GEN_PREFIX_COUNT = 40
 GEN_ROLLOUT_LENGTH = 20
@@ -409,7 +400,6 @@ def run_validation_rollouts(
 
 
 
-# 9. Generative Diagnostics
 
 from scipy.spatial.distance import jensenshannon
 
@@ -635,7 +625,6 @@ def evaluate_generation(
 
 
 
-# 10. Bigram and Trigram Comparison Tables
 
 def create_ngram_comparison_tables(
     real_continuations,
@@ -694,7 +683,6 @@ def create_ngram_comparison_tables(
 
 
 
-# 11. Generate Sequence Generation Figures
 
 import matplotlib.pyplot as plt
 from pathlib import Path
@@ -714,7 +702,6 @@ def save_generation_figures(
         exist_ok=True
     )
 
-    # Figure 4: Event Frequency Comparison
 
     fig, ax = plt.subplots(figsize=(13, 6))
 
@@ -760,7 +747,6 @@ def save_generation_figures(
     plt.close(fig)
 
 
-    # Figure 5: Generative Diagnostics
 
     diagnostic_plot = diagnostics_df[
         diagnostics_df["Diagnostic"].str.contains(
@@ -796,7 +782,6 @@ def save_generation_figures(
     plt.close(fig)
 
 
-    # Figure 6: Generation Training Loss
 
     fig, ax = plt.subplots(figsize=(8, 5))
 
@@ -825,7 +810,6 @@ def save_generation_figures(
 
 
 
-# 12. Save Generation Results
 
 def save_generation_results(
     diagnostics_df,
@@ -894,7 +878,6 @@ def save_generation_results(
 
 
 
-# 13. Save Generation Summary
 
 from datetime import datetime
 
@@ -978,7 +961,6 @@ def save_generation_summary(
 
 
 
-# 14. Prepare Real Event Sequences
 
 def prepare_event_sequences(
     train_file,

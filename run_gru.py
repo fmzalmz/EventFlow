@@ -9,7 +9,6 @@ import torch
 from gru_model import run_gru_experiments
 
 
-# 1. File Paths
 
 PROJECT_DIR = Path(__file__).resolve().parent
 
@@ -29,7 +28,6 @@ OUTPUT_DIR = (
 NUMBER_OF_CLASSES = 14
 
 
-# 2. Run GRU Prediction Experiments
 
 
 def to_dense_array(matrix):
@@ -140,7 +138,6 @@ def run_gru_pipeline(
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Save comparison results
     comparison_rows = [
         {key: value for key, value in result.items()
          if key != "history"}
@@ -152,7 +149,6 @@ def run_gru_pipeline(
     comparison_file = output_dir / "gru_comparison.csv"
     comparison_df.to_csv(comparison_file, index=False)
 
-    # Save epoch-by-epoch training history
     history_rows = []
 
     for result in results:
@@ -168,13 +164,11 @@ def run_gru_pipeline(
         index=False
     )
 
-    # Save the best model weights
     torch.save(
         best_model.state_dict(),
         output_dir / "best_gru_weights.pt"
     )
 
-    # Save the best model's configuration and metrics
     joblib.dump(
         {
             "best_result": {
@@ -201,7 +195,6 @@ def run_gru_pipeline(
     return best_model, best_result, results
 
 
-# 3. Execute Pipeline
 
 if __name__ == "__main__":
     run_gru_pipeline()

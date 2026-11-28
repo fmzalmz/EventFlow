@@ -1,6 +1,4 @@
 
-# EventFlow - GRU Model
-# AI2210 - Deep Learning & Neural Networks
 
 import numpy as np
 import torch
@@ -10,7 +8,6 @@ import joblib
 from sklearn.metrics import accuracy_score, f1_score, log_loss
 
 
-# 1. Configuration
 
 RANDOM_STATE = 42
 MAX_EPOCHS = 6
@@ -25,7 +22,6 @@ DEVICE = torch.device(
 )
 
 
-# 2. GRU Architecture
 
 class GRUModel(nn.Module):
 
@@ -58,7 +54,6 @@ class GRUModel(nn.Module):
 
 
 
-# 3. Build sequence windows
 
 def build_windows(sequence_ids, context_length):
 
@@ -97,7 +92,6 @@ def build_windows(sequence_ids, context_length):
 
     return windows
 
-# 4. Prepare input batches
 
 from scipy import sparse
 
@@ -137,7 +131,6 @@ def gru_batch(padded_matrix, windows, indices):
     ).to(DEVICE)
 
 
-# 5. Evaluate GRU predictions
 
 def evaluate_gru(model, padded_matrix, windows):
 
@@ -173,7 +166,6 @@ def evaluate_gru(model, padded_matrix, windows):
 
 
 
-# 6. GRU Training
 
 import copy
 import time
@@ -339,7 +331,6 @@ def train_gru(
 
 
 
-# 7. GRU Hyperparameter Experiments
 
 def run_gru_experiments(
     X_train,

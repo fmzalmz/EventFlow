@@ -1,2 +1,2 @@
-model,training_examples,test_examples,number_of_features,training_iterations,accuracy,macro_f1,log_loss
-Engineered MLP,1197463,900,151,47,0.5277777777777778,0.22864541991835874,1.5909209251403809
+model,training_examples,test_examples,accuracy,macro_f1,log_loss
+"MLP (64,)",1197463,900,0.5277777777777778,0.22864541991835874,1.5909209251403809
