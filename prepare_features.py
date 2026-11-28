@@ -361,897 +361,898 @@ def engineer_features(dataframe, dataset_name):
     return result
 
 
-# Load data
+if __name__ == "__main__":
+    # Load data
 
-heading("EVENTFLOW - SCRIPT 03")
+    heading("EVENTFLOW - SCRIPT 03")
 
-print("Project folder:", PROJECT_DIR)
+    print("Project folder:", PROJECT_DIR)
 
-for path in [
-    TRAIN_FILE,
-    TEST_FILE,
-    PREPROCESSING_FILE
-]:
+    for path in [
+        TRAIN_FILE,
+        TEST_FILE,
+        PREPROCESSING_FILE
+    ]:
 
-    if not os.path.isfile(path):
+        if not os.path.isfile(path):
 
-        print("\n[ERROR] Missing required file:")
-        print(path)
+            print("\n[ERROR] Missing required file:")
+            print(path)
 
-        print("Run Script 01 and Script 02 first.")
+            print("Run Script 01 and Script 02 first.")
 
+            sys.exit(1)
+
+
+    try:
+
+        train_raw = pd.read_csv(
+            TRAIN_FILE,
+            low_memory=False
+        )
+
+        test_raw = pd.read_csv(
+            TEST_FILE,
+            low_memory=False
+        )
+
+        preprocessing_data = joblib.load(
+            PREPROCESSING_FILE
+        )
+
+    except Exception as error:
+
+        print("[ERROR]", error)
         sys.exit(1)
 
 
-try:
-
-    train_raw = pd.read_csv(
-        TRAIN_FILE,
-        low_memory=False
+    print(
+        f"Training rows: {len(train_raw):,}"
     )
 
-    test_raw = pd.read_csv(
-        TEST_FILE,
-        low_memory=False
+    print(
+        f"Training sequences: "
+        f"{train_raw[SEQUENCE].nunique():,}"
     )
 
-    preprocessing_data = joblib.load(
-        PREPROCESSING_FILE
+    print(
+        f"Test rows: {len(test_raw):,}"
     )
 
-except Exception as error:
-
-    print("[ERROR]", error)
-    sys.exit(1)
-
-
-print(
-    f"Training rows: {len(train_raw):,}"
-)
-
-print(
-    f"Training sequences: "
-    f"{train_raw[SEQUENCE].nunique():,}"
-)
-
-print(
-    f"Test rows: {len(test_raw):,}"
-)
-
-print(
-    f"Test sequences: "
-    f"{test_raw[SEQUENCE].nunique():,}"
-)
+    print(
+        f"Test sequences: "
+        f"{test_raw[SEQUENCE].nunique():,}"
+    )
 
 
-# Validate and sort data
+    # Validate and sort data
 
-heading("1. DATA VALIDATION")
+    heading("1. DATA VALIDATION")
 
-required_columns = [
-    SEQUENCE,
-    ORDER,
-    EVENT,
-    "timestamp"
-]
-
-for name, dataframe in [
-    ("Training", train_raw),
-    ("Test", test_raw)
-]:
-
-    missing = [
-        column
-        for column in required_columns
-        if column not in dataframe.columns
+    required_columns = [
+        SEQUENCE,
+        ORDER,
+        EVENT,
+        "timestamp"
     ]
 
-    if missing:
+    for name, dataframe in [
+        ("Training", train_raw),
+        ("Test", test_raw)
+    ]:
+
+        missing = [
+            column
+            for column in required_columns
+            if column not in dataframe.columns
+        ]
+
+        if missing:
+
+            raise ValueError(
+                f"{name} dataset is missing columns: {missing}"
+            )
+
+
+    train_raw[ORDER] = pd.to_numeric(
+        train_raw[ORDER],
+        errors="raise"
+    )
+
+    test_raw[ORDER] = pd.to_numeric(
+        test_raw[ORDER],
+        errors="raise"
+    )
+
+    train_raw = train_raw.sort_values(
+        [SEQUENCE, ORDER],
+        kind="mergesort"
+    ).reset_index(drop=True)
+
+    test_raw = test_raw.sort_values(
+        [SEQUENCE, ORDER],
+        kind="mergesort"
+    ).reset_index(drop=True)
+
+
+    if train_raw.duplicated([SEQUENCE, ORDER]).any():
 
         raise ValueError(
-            f"{name} dataset is missing columns: {missing}"
+            "Duplicate training event positions found."
+        )
+
+    if test_raw.duplicated([SEQUENCE, ORDER]).any():
+
+        raise ValueError(
+            "Duplicate test event positions found."
         )
 
 
-train_raw[ORDER] = pd.to_numeric(
-    train_raw[ORDER],
-    errors="raise"
-)
+    train_ids = set(train_raw[SEQUENCE].unique())
+    test_ids = set(test_raw[SEQUENCE].unique())
 
-test_raw[ORDER] = pd.to_numeric(
-    test_raw[ORDER],
-    errors="raise"
-)
+    if train_ids.intersection(test_ids):
 
-train_raw = train_raw.sort_values(
-    [SEQUENCE, ORDER],
-    kind="mergesort"
-).reset_index(drop=True)
-
-test_raw = test_raw.sort_values(
-    [SEQUENCE, ORDER],
-    kind="mergesort"
-).reset_index(drop=True)
-
-
-if train_raw.duplicated([SEQUENCE, ORDER]).any():
-
-    raise ValueError(
-        "Duplicate training event positions found."
-    )
-
-if test_raw.duplicated([SEQUENCE, ORDER]).any():
-
-    raise ValueError(
-        "Duplicate test event positions found."
-    )
-
-
-train_ids = set(train_raw[SEQUENCE].unique())
-test_ids = set(test_raw[SEQUENCE].unique())
-
-if train_ids.intersection(test_ids):
-
-    raise ValueError(
-        "Training and test sequence IDs overlap."
-    )
-
-
-# Recreate script 02 validation split
-
-heading("2. RECREATING VALIDATION SPLIT")
-
-train_raw[TARGET] = (
-    train_raw.groupby(
-        SEQUENCE,
-        sort=False
-    )[EVENT].shift(-1)
-)
-
-training_examples = train_raw.dropna(
-    subset=[TARGET]
-).copy()
-
-training_examples[TARGET] = (
-    training_examples[TARGET].astype(str)
-)
-
-sequence_stratification = (
-    training_examples.groupby(
-        SEQUENCE,
-        sort=False
-    )
-    .tail(1)
-    .set_index(SEQUENCE)[TARGET]
-)
-
-all_sequence_ids = (
-    sequence_stratification.index.to_numpy()
-)
-
-stratify_values = (
-    sequence_stratification.to_numpy()
-)
-
-try:
-
-    train_sequence_ids, validation_sequence_ids = (
-        train_test_split(
-            all_sequence_ids,
-            test_size=VALIDATION_SIZE,
-            random_state=RANDOM_STATE,
-            stratify=stratify_values
+        raise ValueError(
+            "Training and test sequence IDs overlap."
         )
+
+
+    # Recreate script 02 validation split
+
+    heading("2. RECREATING VALIDATION SPLIT")
+
+    train_raw[TARGET] = (
+        train_raw.groupby(
+            SEQUENCE,
+            sort=False
+        )[EVENT].shift(-1)
     )
 
-    split_method = "Stratified sequence-level split"
+    training_examples = train_raw.dropna(
+        subset=[TARGET]
+    ).copy()
 
-except ValueError:
+    training_examples[TARGET] = (
+        training_examples[TARGET].astype(str)
+    )
 
-    train_sequence_ids, validation_sequence_ids = (
-        train_test_split(
-            all_sequence_ids,
-            test_size=VALIDATION_SIZE,
-            random_state=RANDOM_STATE,
-            shuffle=True
+    sequence_stratification = (
+        training_examples.groupby(
+            SEQUENCE,
+            sort=False
         )
+        .tail(1)
+        .set_index(SEQUENCE)[TARGET]
     )
 
-    split_method = "Non-stratified sequence-level split"
-
-
-train_sequence_ids = set(train_sequence_ids)
-
-validation_sequence_ids = set(
-    validation_sequence_ids
-)
-
-
-saved_train_ids = set(
-    preprocessing_data["train_split_sequence_ids"]
-)
-
-saved_validation_ids = set(
-    preprocessing_data["validation_split_sequence_ids"]
-)
-
-
-if train_sequence_ids != saved_train_ids:
-
-    raise RuntimeError(
-        "Training split does not match Script 02."
+    all_sequence_ids = (
+        sequence_stratification.index.to_numpy()
     )
 
-if validation_sequence_ids != saved_validation_ids:
-
-    raise RuntimeError(
-        "Validation split does not match Script 02."
+    stratify_values = (
+        sequence_stratification.to_numpy()
     )
 
+    try:
 
-print("Split method:", split_method)
+        train_sequence_ids, validation_sequence_ids = (
+            train_test_split(
+                all_sequence_ids,
+                test_size=VALIDATION_SIZE,
+                random_state=RANDOM_STATE,
+                stratify=stratify_values
+            )
+        )
 
-print(
-    "Training sequences:",
-    f"{len(train_sequence_ids):,}"
-)
+        split_method = "Stratified sequence-level split"
 
-print(
-    "Validation sequences:",
-    f"{len(validation_sequence_ids):,}"
-)
+    except ValueError:
 
-print("[OK] Script 02 split reproduced exactly.")
+        train_sequence_ids, validation_sequence_ids = (
+            train_test_split(
+                all_sequence_ids,
+                test_size=VALIDATION_SIZE,
+                random_state=RANDOM_STATE,
+                shuffle=True
+            )
+        )
 
-
-# Create engineered features
-
-heading("3. FEATURE ENGINEERING")
-
-train_engineered = engineer_features(
-    train_raw,
-    "Training"
-)
-
-test_engineered = engineer_features(
-    test_raw,
-    "Test"
-)
+        split_method = "Non-stratified sequence-level split"
 
 
-# Select modeling rows
+    train_sequence_ids = set(train_sequence_ids)
 
-heading("4. SELECTING MODELING ROWS")
-
-train_engineered = train_engineered.dropna(
-    subset=[TARGET]
-).copy()
-
-train_part = train_engineered[
-    train_engineered[SEQUENCE].isin(
-        train_sequence_ids
-    )
-].copy()
-
-validation_part = train_engineered[
-    train_engineered[SEQUENCE].isin(
+    validation_sequence_ids = set(
         validation_sequence_ids
     )
-].copy()
 
 
-# One final observed event from each test sequence.
-test_last_events = (
-    test_engineered.groupby(
+    saved_train_ids = set(
+        preprocessing_data["train_split_sequence_ids"]
+    )
+
+    saved_validation_ids = set(
+        preprocessing_data["validation_split_sequence_ids"]
+    )
+
+
+    if train_sequence_ids != saved_train_ids:
+
+        raise RuntimeError(
+            "Training split does not match Script 02."
+        )
+
+    if validation_sequence_ids != saved_validation_ids:
+
+        raise RuntimeError(
+            "Validation split does not match Script 02."
+        )
+
+
+    print("Split method:", split_method)
+
+    print(
+        "Training sequences:",
+        f"{len(train_sequence_ids):,}"
+    )
+
+    print(
+        "Validation sequences:",
+        f"{len(validation_sequence_ids):,}"
+    )
+
+    print("[OK] Script 02 split reproduced exactly.")
+
+
+    # Create engineered features
+
+    heading("3. FEATURE ENGINEERING")
+
+    train_engineered = engineer_features(
+        train_raw,
+        "Training"
+    )
+
+    test_engineered = engineer_features(
+        test_raw,
+        "Test"
+    )
+
+
+    # Select modeling rows
+
+    heading("4. SELECTING MODELING ROWS")
+
+    train_engineered = train_engineered.dropna(
+        subset=[TARGET]
+    ).copy()
+
+    train_part = train_engineered[
+        train_engineered[SEQUENCE].isin(
+            train_sequence_ids
+        )
+    ].copy()
+
+    validation_part = train_engineered[
+        train_engineered[SEQUENCE].isin(
+            validation_sequence_ids
+        )
+    ].copy()
+
+
+    # One final observed event from each test sequence.
+    test_last_events = (
+        test_engineered.groupby(
+            SEQUENCE,
+            sort=False
+        )
+        .tail(1)
+        .sort_values(
+            SEQUENCE,
+            kind="mergesort"
+        )
+        .reset_index(drop=True)
+    )
+
+
+    if len(test_last_events) != test_raw[SEQUENCE].nunique():
+
+        raise ValueError(
+            "Could not select one final event per test sequence."
+        )
+
+
+    # Encode targets
+
+    class_names = preprocessing_data["class_names"]
+
+    class_to_index = preprocessing_data["class_to_index"]
+
+
+    unknown_targets = (
+        set(train_part[TARGET].astype(str).unique())
+        - set(class_names)
+    )
+
+    if unknown_targets:
+
+        raise ValueError(
+            f"Unknown target classes: {unknown_targets}"
+        )
+
+
+    y_train = (
+        train_part[TARGET]
+        .astype(str)
+        .map(class_to_index)
+        .to_numpy(dtype=np.int32)
+    )
+
+    y_validation = (
+        validation_part[TARGET]
+        .astype(str)
+        .map(class_to_index)
+        .to_numpy(dtype=np.int32)
+    )
+
+
+    # Confirm row and target alignment with Script 02.
+    if not np.array_equal(
+        y_train,
+        preprocessing_data["y_train"]
+    ):
+
+        raise RuntimeError(
+            "Training targets do not match Script 02."
+        )
+
+
+    if not np.array_equal(
+        y_validation,
+        preprocessing_data["y_validation"]
+    ):
+
+        raise RuntimeError(
+            "Validation targets do not match Script 02."
+        )
+
+
+    print("Training examples:", f"{len(train_part):,}")
+
+    print(
+        "Validation examples:",
+        f"{len(validation_part):,}"
+    )
+
+    print(
+        "Test prediction rows:",
+        f"{len(test_last_events):,}"
+    )
+
+
+    # Define feature groups
+
+    heading("5. DEFINING FEATURE GROUPS")
+
+    excluded_columns = {
         SEQUENCE,
-        sort=False
+        TARGET
+    }
+
+    base_numeric = list(
+        preprocessing_data["numeric_columns"]
     )
-    .tail(1)
-    .sort_values(
-        SEQUENCE,
-        kind="mergesort"
-    )
-    .reset_index(drop=True)
-)
 
-
-if len(test_last_events) != test_raw[SEQUENCE].nunique():
-
-    raise ValueError(
-        "Could not select one final event per test sequence."
+    base_categorical = list(
+        preprocessing_data["categorical_columns"]
     )
 
 
-# Encode targets
+    # New numeric features.
+    additional_numeric = [
+        column
+        for column in train_part.columns
 
-class_names = preprocessing_data["class_names"]
+        if column not in excluded_columns
+        and column not in base_numeric
+        and column not in base_categorical
+        and pd.api.types.is_numeric_dtype(
+            train_part[column]
+        )
+    ]
 
-class_to_index = preprocessing_data["class_to_index"]
+
+    # Previous event history features.
+    additional_categorical = [
+        column
+        for column in train_part.columns
+
+        if column.startswith("previous_event_")
+    ]
 
 
-unknown_targets = (
-    set(train_part[TARGET].astype(str).unique())
-    - set(class_names)
-)
+    numeric_columns = (
+        base_numeric + additional_numeric
+    )
 
-if unknown_targets:
-
-    raise ValueError(
-        f"Unknown target classes: {unknown_targets}"
+    categorical_columns = (
+        base_categorical + additional_categorical
     )
 
 
-y_train = (
-    train_part[TARGET]
-    .astype(str)
-    .map(class_to_index)
-    .to_numpy(dtype=np.int32)
-)
+    # Keep only features available in all three datasets.
+    numeric_columns = [
+        column
+        for column in numeric_columns
 
-y_validation = (
-    validation_part[TARGET]
-    .astype(str)
-    .map(class_to_index)
-    .to_numpy(dtype=np.int32)
-)
+        if column in train_part.columns
+        and column in validation_part.columns
+        and column in test_last_events.columns
+    ]
+
+    categorical_columns = [
+        column
+        for column in categorical_columns
+
+        if column in train_part.columns
+        and column in validation_part.columns
+        and column in test_last_events.columns
+    ]
 
 
-# Confirm row and target alignment with Script 02.
-if not np.array_equal(
-    y_train,
-    preprocessing_data["y_train"]
-):
-
-    raise RuntimeError(
-        "Training targets do not match Script 02."
+    feature_columns = (
+        numeric_columns + categorical_columns
     )
 
 
-if not np.array_equal(
-    y_validation,
-    preprocessing_data["y_validation"]
-):
+    print(
+        "Original numeric features:",
+        len(base_numeric)
+    )
 
-    raise RuntimeError(
-        "Validation targets do not match Script 02."
+    print(
+        "Additional numeric features:",
+        len(additional_numeric)
+    )
+
+    print(
+        "Original categorical features:",
+        len(base_categorical)
+    )
+
+    print(
+        "Additional categorical features:",
+        len(additional_categorical)
+    )
+
+    print(
+        "Total raw features:",
+        len(feature_columns)
     )
 
 
-print("Training examples:", f"{len(train_part):,}")
+    # Fit engineered preprocessor
 
-print(
-    "Validation examples:",
-    f"{len(validation_part):,}"
-)
+    heading("6. FITTING PREPROCESSING")
 
-print(
-    "Test prediction rows:",
-    f"{len(test_last_events):,}"
-)
-
-
-# Define feature groups
-
-heading("5. DEFINING FEATURE GROUPS")
-
-excluded_columns = {
-    SEQUENCE,
-    TARGET
-}
-
-base_numeric = list(
-    preprocessing_data["numeric_columns"]
-)
-
-base_categorical = list(
-    preprocessing_data["categorical_columns"]
-)
-
-
-# New numeric features.
-additional_numeric = [
-    column
-    for column in train_part.columns
-
-    if column not in excluded_columns
-    and column not in base_numeric
-    and column not in base_categorical
-    and pd.api.types.is_numeric_dtype(
-        train_part[column]
-    )
-]
-
-
-# Previous event history features.
-additional_categorical = [
-    column
-    for column in train_part.columns
-
-    if column.startswith("previous_event_")
-]
-
-
-numeric_columns = (
-    base_numeric + additional_numeric
-)
-
-categorical_columns = (
-    base_categorical + additional_categorical
-)
-
-
-# Keep only features available in all three datasets.
-numeric_columns = [
-    column
-    for column in numeric_columns
-
-    if column in train_part.columns
-    and column in validation_part.columns
-    and column in test_last_events.columns
-]
-
-categorical_columns = [
-    column
-    for column in categorical_columns
-
-    if column in train_part.columns
-    and column in validation_part.columns
-    and column in test_last_events.columns
-]
-
-
-feature_columns = (
-    numeric_columns + categorical_columns
-)
-
-
-print(
-    "Original numeric features:",
-    len(base_numeric)
-)
-
-print(
-    "Additional numeric features:",
-    len(additional_numeric)
-)
-
-print(
-    "Original categorical features:",
-    len(base_categorical)
-)
-
-print(
-    "Additional categorical features:",
-    len(additional_categorical)
-)
-
-print(
-    "Total raw features:",
-    len(feature_columns)
-)
-
-
-# Fit engineered preprocessor
-
-heading("6. FITTING PREPROCESSING")
-
-engineered_preprocessor = create_preprocessor(
-    numeric_columns,
-    categorical_columns
-)
-
-
-# Fit exclusively on training rows.
-engineered_preprocessor.fit(
-    train_part[feature_columns]
-)
-
-
-X_train_engineered = transform_data(
-    engineered_preprocessor,
-    train_part[feature_columns]
-)
-
-X_validation_engineered = transform_data(
-    engineered_preprocessor,
-    validation_part[feature_columns]
-)
-
-X_test_engineered = transform_data(
-    engineered_preprocessor,
-    test_last_events[feature_columns]
-)
-
-
-engineered_feature_names = get_feature_names(
-    engineered_preprocessor
-)
-
-
-print(
-    "Training:",
-    matrix_shape(X_train_engineered)
-)
-
-print(
-    "Validation:",
-    matrix_shape(X_validation_engineered)
-)
-
-print(
-    "Test:",
-    matrix_shape(X_test_engineered)
-)
-
-
-# Retain script 02 baseline matrices
-
-heading("7. RETAINING BASELINE MATRICES")
-
-X_train_baseline = preprocessing_data["X_train"]
-
-X_validation_baseline = (
-    preprocessing_data["X_validation"]
-)
-
-X_test_baseline = preprocessing_data["X_test"]
-
-
-if X_train_baseline.shape[0] != X_train_engineered.shape[0]:
-
-    raise RuntimeError(
-        "Baseline and engineered training row counts differ."
-    )
-
-if X_validation_baseline.shape[0] != X_validation_engineered.shape[0]:
-
-    raise RuntimeError(
-        "Baseline and engineered validation row counts differ."
-    )
-
-if X_test_baseline.shape[0] != X_test_engineered.shape[0]:
-
-    raise RuntimeError(
-        "Baseline and engineered test row counts differ."
+    engineered_preprocessor = create_preprocessor(
+        numeric_columns,
+        categorical_columns
     )
 
 
-print(
-    "Baseline training:",
-    matrix_shape(X_train_baseline)
-)
+    # Fit exclusively on training rows.
+    engineered_preprocessor.fit(
+        train_part[feature_columns]
+    )
 
-print(
-    "Engineered training:",
-    matrix_shape(X_train_engineered)
-)
 
-print("[OK] Baseline and engineered rows match.")
+    X_train_engineered = transform_data(
+        engineered_preprocessor,
+        train_part[feature_columns]
+    )
 
+    X_validation_engineered = transform_data(
+        engineered_preprocessor,
+        validation_part[feature_columns]
+    )
 
-# Save reusable artifact
+    X_test_engineered = transform_data(
+        engineered_preprocessor,
+        test_last_events[feature_columns]
+    )
 
-heading("8. SAVING ENGINEERED DATA")
 
-artifact = {
+    engineered_feature_names = get_feature_names(
+        engineered_preprocessor
+    )
 
-    "project": "EventFlow",
 
-    "created_at": datetime.now().isoformat(
-        timespec="seconds"
-    ),
+    print(
+        "Training:",
+        matrix_shape(X_train_engineered)
+    )
 
-    "random_state": RANDOM_STATE,
+    print(
+        "Validation:",
+        matrix_shape(X_validation_engineered)
+    )
 
-    "split_method": split_method,
+    print(
+        "Test:",
+        matrix_shape(X_test_engineered)
+    )
 
-    # Baseline data from Script 02.
-    "X_train_baseline": X_train_baseline,
 
-    "X_validation_baseline": X_validation_baseline,
+    # Retain script 02 baseline matrices
 
-    "X_test_baseline": X_test_baseline,
+    heading("7. RETAINING BASELINE MATRICES")
 
-    # Engineered data.
-    "X_train_engineered": X_train_engineered,
+    X_train_baseline = preprocessing_data["X_train"]
 
-    "X_validation_engineered": X_validation_engineered,
+    X_validation_baseline = (
+        preprocessing_data["X_validation"]
+    )
 
-    "X_test_engineered": X_test_engineered,
+    X_test_baseline = preprocessing_data["X_test"]
 
-    # Targets.
-    "y_train": y_train,
 
-    "y_validation": y_validation,
+    if X_train_baseline.shape[0] != X_train_engineered.shape[0]:
 
-    "class_names": class_names,
+        raise RuntimeError(
+            "Baseline and engineered training row counts differ."
+        )
 
-    "class_to_index": class_to_index,
+    if X_validation_baseline.shape[0] != X_validation_engineered.shape[0]:
 
-    "number_of_classes": len(class_names),
+        raise RuntimeError(
+            "Baseline and engineered validation row counts differ."
+        )
 
-    # Sequence metadata.
-    "train_sequence_ids": (
-        train_part[SEQUENCE].astype(str).to_numpy()
-    ),
+    if X_test_baseline.shape[0] != X_test_engineered.shape[0]:
 
-    "validation_sequence_ids": (
-        validation_part[SEQUENCE].astype(str).to_numpy()
-    ),
+        raise RuntimeError(
+            "Baseline and engineered test row counts differ."
+        )
 
-    "test_sequence_ids": (
-        test_last_events[SEQUENCE].astype(str).to_numpy()
-    ),
 
-    "train_event_indices": (
-        train_part[ORDER].to_numpy(dtype=np.int32)
-    ),
+    print(
+        "Baseline training:",
+        matrix_shape(X_train_baseline)
+    )
 
-    "validation_event_indices": (
-        validation_part[ORDER].to_numpy(dtype=np.int32)
-    ),
+    print(
+        "Engineered training:",
+        matrix_shape(X_train_engineered)
+    )
 
-    "test_event_indices": (
-        test_last_events[ORDER].to_numpy(dtype=np.int32)
-    ),
+    print("[OK] Baseline and engineered rows match.")
 
-    # Feature names.
-    "baseline_feature_names": (
-        preprocessing_data["feature_names"]
-    ),
 
-    "engineered_feature_names": (
-        engineered_feature_names
-    ),
+    # Save reusable artifact
 
-    "baseline_numeric_columns": base_numeric,
+    heading("8. SAVING ENGINEERED DATA")
 
-    "baseline_categorical_columns": base_categorical,
+    artifact = {
 
-    "engineered_numeric_columns": numeric_columns,
+        "project": "EventFlow",
 
-    "engineered_categorical_columns": categorical_columns,
+        "created_at": datetime.now().isoformat(
+            timespec="seconds"
+        ),
 
-    "additional_numeric_features": additional_numeric,
+        "random_state": RANDOM_STATE,
 
-    "additional_categorical_features": additional_categorical,
+        "split_method": split_method,
 
-    # Fitted transformer.
-    "engineered_preprocessor": engineered_preprocessor,
+        # Baseline data from Script 02.
+        "X_train_baseline": X_train_baseline,
 
-    # Split metadata.
-    "train_split_sequence_ids": sorted(
-        train_sequence_ids
-    ),
+        "X_validation_baseline": X_validation_baseline,
 
-    "validation_split_sequence_ids": sorted(
-        validation_sequence_ids
-    ),
+        "X_test_baseline": X_test_baseline,
 
-    "test_labels_used": False,
+        # Engineered data.
+        "X_train_engineered": X_train_engineered,
 
-    "feature_engineering_is_causal": True
-}
+        "X_validation_engineered": X_validation_engineered,
 
+        "X_test_engineered": X_test_engineered,
 
-joblib.dump(
-    artifact,
-    ARTIFACT_FILE,
-    compress=3
-)
+        # Targets.
+        "y_train": y_train,
 
+        "y_validation": y_validation,
 
-artifact_size = (
-    os.path.getsize(ARTIFACT_FILE)
-    / (1024 ** 2)
-)
+        "class_names": class_names,
 
+        "class_to_index": class_to_index,
 
-print("[OK] Artifact saved.")
+        "number_of_classes": len(class_names),
 
-print(ARTIFACT_FILE)
+        # Sequence metadata.
+        "train_sequence_ids": (
+            train_part[SEQUENCE].astype(str).to_numpy()
+        ),
 
-print(
-    f"Artifact size: {artifact_size:.2f} MB"
-)
+        "validation_sequence_ids": (
+            validation_part[SEQUENCE].astype(str).to_numpy()
+        ),
 
+        "test_sequence_ids": (
+            test_last_events[SEQUENCE].astype(str).to_numpy()
+        ),
 
-# Write summary
+        "train_event_indices": (
+            train_part[ORDER].to_numpy(dtype=np.int32)
+        ),
 
-summary = [
+        "validation_event_indices": (
+            validation_part[ORDER].to_numpy(dtype=np.int32)
+        ),
 
-    "EVENTFLOW - FEATURE ENGINEERING SUMMARY",
+        "test_event_indices": (
+            test_last_events[ORDER].to_numpy(dtype=np.int32)
+        ),
 
-    "=" * 75,
+        # Feature names.
+        "baseline_feature_names": (
+            preprocessing_data["feature_names"]
+        ),
 
-    f"Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        "engineered_feature_names": (
+            engineered_feature_names
+        ),
 
-    "",
+        "baseline_numeric_columns": base_numeric,
 
-    "1. INPUT DATA",
+        "baseline_categorical_columns": base_categorical,
 
-    f"Training rows: {len(train_raw):,}",
+        "engineered_numeric_columns": numeric_columns,
 
-    f"Training sequences: {train_raw[SEQUENCE].nunique():,}",
+        "engineered_categorical_columns": categorical_columns,
 
-    f"Test rows: {len(test_raw):,}",
+        "additional_numeric_features": additional_numeric,
 
-    f"Test sequences: {test_raw[SEQUENCE].nunique():,}",
+        "additional_categorical_features": additional_categorical,
 
-    "Test labels loaded: NO",
+        # Fitted transformer.
+        "engineered_preprocessor": engineered_preprocessor,
 
-    "",
+        # Split metadata.
+        "train_split_sequence_ids": sorted(
+            train_sequence_ids
+        ),
 
-    "2. VALIDATION SPLIT",
+        "validation_split_sequence_ids": sorted(
+            validation_sequence_ids
+        ),
 
-    f"Method: {split_method}",
+        "test_labels_used": False,
 
-    f"Training sequences: {len(train_sequence_ids):,}",
+        "feature_engineering_is_causal": True
+    }
 
-    f"Validation sequences: {len(validation_sequence_ids):,}",
 
-    "Split matches Script 02: YES",
+    joblib.dump(
+        artifact,
+        ARTIFACT_FILE,
+        compress=3
+    )
 
-    "",
 
-    "3. ENGINEERED FEATURES",
+    artifact_size = (
+        os.path.getsize(ARTIFACT_FILE)
+        / (1024 ** 2)
+    )
 
-    "- Previous event types (1, 2 and 3 events back)",
 
-    "- Time since previous event",
+    print("[OK] Artifact saved.")
 
-    "- Log time gap",
+    print(ARTIFACT_FILE)
 
-    "- Log event index",
+    print(
+        f"Artifact size: {artifact_size:.2f} MB"
+    )
 
-    "- Log elapsed time",
 
-    "- Temperature probe difference",
+    # Write summary
 
-    "- Vibration probe difference",
+    summary = [
 
-    "- Rolling sensor means over 5 and 10 events",
+        "EVENTFLOW - FEATURE ENGINEERING SUMMARY",
 
-    "- Rolling sensor standard deviations over 5 and 10 events",
+        "=" * 75,
 
-    "- Recent event counts over 5 events",
+        f"Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
 
-    "",
+        "",
 
-    "4. FEATURE COUNTS",
+        "1. INPUT DATA",
 
-    f"Original numeric features: {len(base_numeric)}",
+        f"Training rows: {len(train_raw):,}",
 
-    f"Additional numeric features: {len(additional_numeric)}",
+        f"Training sequences: {train_raw[SEQUENCE].nunique():,}",
 
-    f"Original categorical features: {len(base_categorical)}",
+        f"Test rows: {len(test_raw):,}",
 
-    f"Additional categorical features: {len(additional_categorical)}",
+        f"Test sequences: {test_raw[SEQUENCE].nunique():,}",
 
-    f"Baseline encoded features: {len(preprocessing_data['feature_names'])}",
+        "Test labels loaded: NO",
 
-    f"Engineered encoded features: {len(engineered_feature_names)}",
+        "",
 
-    "",
+        "2. VALIDATION SPLIT",
 
-    "5. MATRIX SHAPES",
+        f"Method: {split_method}",
 
-    f"Baseline training: {matrix_shape(X_train_baseline)}",
+        f"Training sequences: {len(train_sequence_ids):,}",
 
-    f"Baseline validation: {matrix_shape(X_validation_baseline)}",
+        f"Validation sequences: {len(validation_sequence_ids):,}",
 
-    f"Baseline test: {matrix_shape(X_test_baseline)}",
+        "Split matches Script 02: YES",
 
-    f"Engineered training: {matrix_shape(X_train_engineered)}",
+        "",
 
-    f"Engineered validation: {matrix_shape(X_validation_engineered)}",
+        "3. ENGINEERED FEATURES",
 
-    f"Engineered test: {matrix_shape(X_test_engineered)}",
+        "- Previous event types (1, 2 and 3 events back)",
 
-    "",
+        "- Time since previous event",
 
-    "6. TARGET CLASSES",
+        "- Log time gap",
 
-    f"Number of classes: {len(class_names)}",
+        "- Log event index",
 
-    "Classes: " + ", ".join(class_names),
+        "- Log elapsed time",
 
-    "",
+        "- Temperature probe difference",
 
-    "7. LEAKAGE SAFEGUARDS",
+        "- Vibration probe difference",
 
-    "- Temporal features are calculated separately by sequence.",
+        "- Rolling sensor means over 5 and 10 events",
 
-    "- Previous-event features use earlier observed rows only.",
+        "- Rolling sensor standard deviations over 5 and 10 events",
 
-    "- Rolling windows are trailing, not centered.",
+        "- Recent event counts over 5 events",
 
-    "- Current event measurements are available at prediction time.",
+        "",
 
-    "- No future event types or sensor readings are used.",
+        "4. FEATURE COUNTS",
 
-    "- Preprocessing is fitted on training rows only.",
+        f"Original numeric features: {len(base_numeric)}",
 
-    "- Validation and test rows are transformed, not fitted.",
+        f"Additional numeric features: {len(additional_numeric)}",
 
-    "- Test labels are not loaded or used.",
+        f"Original categorical features: {len(base_categorical)}",
 
-    "",
+        f"Additional categorical features: {len(additional_categorical)}",
 
-    "8. CONTROLLED COMPARISON",
+        f"Baseline encoded features: {len(preprocessing_data['feature_names'])}",
 
-    "- Baseline matrices from Script 02 are retained.",
+        f"Engineered encoded features: {len(engineered_feature_names)}",
 
-    "- Engineered matrices use the same training and validation rows.",
+        "",
 
-    "- Script 04 can compare both feature sets.",
+        "5. MATRIX SHAPES",
 
-    "",
+        f"Baseline training: {matrix_shape(X_train_baseline)}",
 
-    "9. IMPORTANT NOTE",
+        f"Baseline validation: {matrix_shape(X_validation_baseline)}",
 
-    "Feature engineering does not guarantee better performance.",
+        f"Baseline test: {matrix_shape(X_test_baseline)}",
 
-    "Script 04 must evaluate the features using validation log loss.",
+        f"Engineered training: {matrix_shape(X_train_engineered)}",
 
-    "",
+        f"Engineered validation: {matrix_shape(X_validation_engineered)}",
 
-    "10. OUTPUT FILES",
+        f"Engineered test: {matrix_shape(X_test_engineered)}",
 
-    ARTIFACT_FILE,
+        "",
 
-    SUMMARY_FILE
-]
+        "6. TARGET CLASSES",
 
+        f"Number of classes: {len(class_names)}",
 
-with open(
-    SUMMARY_FILE,
-    "w",
-    encoding="utf-8"
-) as file:
+        "Classes: " + ", ".join(class_names),
 
-    file.write("\n".join(summary))
+        "",
 
+        "7. LEAKAGE SAFEGUARDS",
 
-print("[OK] Summary saved.")
+        "- Temporal features are calculated separately by sequence.",
 
-print(SUMMARY_FILE)
+        "- Previous-event features use earlier observed rows only.",
 
+        "- Rolling windows are trailing, not centered.",
 
-# Final report
+        "- Current event measurements are available at prediction time.",
 
-heading("FEATURE ENGINEERING COMPLETED")
+        "- No future event types or sensor readings are used.",
 
-print("Two output files generated:")
+        "- Preprocessing is fitted on training rows only.",
 
-print("\n1.", ARTIFACT_FILE)
+        "- Validation and test rows are transformed, not fitted.",
 
-print("2.", SUMMARY_FILE)
+        "- Test labels are not loaded or used.",
 
-print("\nBaseline matrix:")
+        "",
 
-print(matrix_shape(X_train_baseline))
+        "8. CONTROLLED COMPARISON",
 
-print("\nEngineered matrix:")
+        "- Baseline matrices from Script 02 are retained.",
 
-print(matrix_shape(X_train_engineered))
+        "- Engineered matrices use the same training and validation rows.",
 
-print("\nFeature groups created:")
+        "- Script 04 can compare both feature sets.",
 
-print("- Previous event history")
+        "",
 
-print("- Time differences")
+        "9. IMPORTANT NOTE",
 
-print("- Rolling sensor statistics")
+        "Feature engineering does not guarantee better performance.",
 
-print("- Paired sensor differences")
+        "Script 04 must evaluate the features using validation log loss.",
 
-print("- Recent event frequencies")
+        "",
 
-print("\nTemporal features are sequence-specific and causal.")
+        "10. OUTPUT FILES",
 
-print("Test labels were not used.")
+        os.path.relpath(ARTIFACT_FILE, PROJECT_DIR),
 
-print("\nNext: review feature_engineering_summary.txt")
+        os.path.relpath(SUMMARY_FILE, PROJECT_DIR)
+    ]
 
-print("=" * 75)
+
+    with open(
+        SUMMARY_FILE,
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        file.write("\n".join(summary))
+
+
+    print("[OK] Summary saved.")
+
+    print(SUMMARY_FILE)
+
+
+    # Final report
+
+    heading("FEATURE ENGINEERING COMPLETED")
+
+    print("Two output files generated:")
+
+    print("\n1.", ARTIFACT_FILE)
+
+    print("2.", SUMMARY_FILE)
+
+    print("\nBaseline matrix:")
+
+    print(matrix_shape(X_train_baseline))
+
+    print("\nEngineered matrix:")
+
+    print(matrix_shape(X_train_engineered))
+
+    print("\nFeature groups created:")
+
+    print("- Previous event history")
+
+    print("- Time differences")
+
+    print("- Rolling sensor statistics")
+
+    print("- Paired sensor differences")
+
+    print("- Recent event frequencies")
+
+    print("\nTemporal features are sequence-specific and causal.")
+
+    print("Test labels were not used.")
+
+    print("\nNext: review feature_engineering_summary.txt")
+
+    print("=" * 75)

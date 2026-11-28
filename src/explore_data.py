@@ -8,7 +8,6 @@ data_dir = Path(__file__).resolve().parent.parent / "data"
 files = [
     "eventflow_train.csv",
     "eventflow_test.csv",
-    "eventflow_test_labels.csv",
 ]
 
 
@@ -99,42 +98,6 @@ overlap = train_ids.intersection(test_ids)
 
 print("\nTrain-test sequence overlap")
 print(f"Overlapping sequences: {len(overlap)}")
-
-
-labels = pd.read_csv(data_dir / "eventflow_test_labels.csv")
-
-label_ids = set(labels["sequence_id"])
-
-missing_labels = test_ids - label_ids
-extra_labels = label_ids - test_ids
-duplicate_labels = labels["sequence_id"].duplicated().sum()
-
-print("\nTest label verification")
-print(f"Test sequences: {len(test_ids)}")
-print(f"Label rows: {len(labels)}")
-print(f"Missing labels: {len(missing_labels)}")
-print(f"Extra labels: {len(extra_labels)}")
-print(f"Duplicate labels: {duplicate_labels}")
-print(f"Missing next-event values: {labels['next_event'].isna().sum()}")
-
-
-label_counts = labels["next_event"].value_counts()
-
-print("\nTest next-event distribution")
-print(label_counts)
-print(f"Number of next-event types: {len(label_counts)}")
-
-
-train_event_types = set(event_counts.index)
-test_event_types = set(label_counts.index)
-
-unseen_test_types = test_event_types - train_event_types
-
-print("\nTraining and test event categories")
-print(f"Training event types: {len(train_event_types)}")
-print(f"Test label event types: {len(test_event_types)}")
-print(f"Unseen test event types: {len(unseen_test_types)}")
-print(f"Unseen categories: {sorted(unseen_test_types)}")
 
 
 seen_events = set()

@@ -35,6 +35,14 @@ The dataset is not included in this repository. The test labels are reserved for
 
 Run the following commands in order from the project directory.
 
+### Exploratory Data Analysis (Optional)
+
+```bash
+python src/explore_data.py
+```
+
+This script examines dataset dimensions, sequence lengths, event frequencies, missing values and data quality without accessing test labels.
+
 ### Data Preparation
 
 ```bash
@@ -49,6 +57,8 @@ python src/logistic_regression.py
 python src/mlp.py
 ```
 
+Our baseline adapts the provided course template. It includes event index and timestamp as numerical features and treats shift code as numerical rather than categorical. All model comparisons use the same sequence-level validation split.
+
 ### Models with Engineered Features
 
 ```bash
@@ -56,10 +66,20 @@ python src/logistic_regression_engineered.py
 python src/mlp_engineered.py
 ```
 
+### Additional MLP Experiments
+
+```bash
+python src/mlp_deep.py
+python src/mlp_deep_tuned.py
+```
+
+These experiments evaluate deeper MLP architectures and hyperparameter tuning using engineered features.
+
 ### Ablation and Evaluation
 
 ```bash
 python src/ablation.py
+python src/ablation_mlp.py
 python src/evaluate_models.py
 ```
 
@@ -75,6 +95,25 @@ python run_gru.py
 python run_generation.py
 ```
 
+### Consolidated Model Comparison
+
+```bash
+python src/compare_models.py
+```
+
+This script combines all eight validation experiments and ranks them by Log Loss. The consolidated results are saved in `results/comparison/validation_comparison.csv`.
+
+### Final Training and Test Evaluation
+
+```bash
+python -m src.final_prediction
+python src/evaluate_final.py
+```
+
+The engineered MLP is selected based on validation Log Loss. The preprocessor and model are refitted on all 1,197,463 supervised training examples using the selected hyperparameters.
+
+The final model predicts a probability distribution over 14 event classes for each of the 900 test sequences. During preprocessing, only test sequence IDs are loaded to verify alignment. Actual test target values are loaded only during final evaluation.
+
 ## Model Evaluation
 
 Log Loss is the main evaluation metric. Accuracy and Macro F1-score are also used to compare the models.
@@ -88,3 +127,21 @@ Generated event sequences are compared with real sequences using unigram, bigram
 ## Results
 
 Model results, confusion matrices, ablation results and generated sequences are saved in the `results/` folder.
+
+### Final Test Results
+
+| Metric | Result |
+|---|---:|
+| Log Loss | 1.5909 |
+| Accuracy | 52.78% |
+| Macro F1-score | 0.2286 |
+
+The final evaluation outputs are saved in `results/final_prediction/`:
+
+- `test_predictions.csv`: Predicted probabilities for all 900 test sequences across 14 event classes.
+- `test_results.csv`: Final test evaluation metrics.
+- `test_classification_report.txt`: Per-class test performance.
+- `test_confusion_matrix.csv`: Final test prediction errors.
+- `final_model.joblib`: Trained model, fitted preprocessor and class mappings.
+
+The saved model file is generated locally when the final prediction script is executed.

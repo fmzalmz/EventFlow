@@ -1,0 +1,20 @@
+                    precision    recall  f1-score   support
+
+COMPONENT_REPLACED       0.67      0.08      0.14        50
+     CONTROL_ALERT       0.00      0.00      0.00         6
+ COOLING_ACTIVATED       0.33      0.11      0.17        36
+     COOLING_FAULT       0.56      0.63      0.60        90
+    EMERGENCY_STOP       0.00      0.00      0.00        34
+     LOAD_DECREASE       0.00      0.00      0.00        18
+     LOAD_INCREASE       0.00      0.00      0.00        29
+ MAINTENANCE_CHECK       0.40      0.28      0.33       123
+  PRESSURE_WARNING       0.00      0.00      0.00        12
+          RECOVERY       0.66      0.95      0.78       283
+     ROUTINE_CHECK       0.00      0.00      0.00        14
+      SENSOR_RESET       0.33      0.25      0.29        12
+      TEMP_WARNING       0.40      0.63      0.49        91
+ VIBRATION_WARNING       0.38      0.47      0.42       102
+
+          accuracy                           0.53       900
+         macro avg       0.27      0.24      0.23       900
+      weighted avg       0.46      0.53      0.46       900

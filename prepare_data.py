@@ -94,7 +94,7 @@ def heading(text):
     print("=" * 78)
 
 
-def load_csv(path, name, required=True):
+def load_csv(path, name, required=True, usecols=None):
     if not os.path.isfile(path):
         message = f"{name} not found: {path}"
         if required:
@@ -103,7 +103,7 @@ def load_csv(path, name, required=True):
         return None
 
     print(f"[LOAD] {name}: {path}")
-    dataframe = pd.read_csv(path, low_memory=False)
+    dataframe = pd.read_csv(path, low_memory=False, usecols=usecols)
     print(
         f"       Loaded {len(dataframe):,} rows and "
         f"{len(dataframe.columns):,} columns."
@@ -232,8 +232,9 @@ try:
     test_raw = load_csv(TEST_FILE, "Test dataset")
     labels_raw = load_csv(
         LABELS_FILE,
-        "Test labels",
-        required=True
+        "Test label IDs",
+        required=True,
+        usecols=[SEQUENCE_COLUMN]
     )
 
     require_columns(
@@ -248,8 +249,8 @@ try:
     )
     require_columns(
         labels_raw,
-        [SEQUENCE_COLUMN, TARGET_COLUMN],
-        "Test labels"
+        [SEQUENCE_COLUMN],
+        "Test label IDs"
     )
 
 except Exception as error:
@@ -825,7 +826,7 @@ summary.append("=" * 72)
 summary.append(
     f"Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
 )
-summary.append(f"Project folder: {PROJECT_DIR}")
+summary.append("Project folder: .")
 summary.append("")
 
 summary.append("1. INPUT DATASETS")
@@ -911,8 +912,8 @@ summary.append("- Original input CSV files were not modified.")
 summary.append("")
 
 summary.append("11. OUTPUT FILES")
-summary.append(ARTIFACT_FILE)
-summary.append(SUMMARY_FILE)
+summary.append(os.path.relpath(ARTIFACT_FILE, PROJECT_DIR))
+summary.append(os.path.relpath(SUMMARY_FILE, PROJECT_DIR))
 summary.append("")
 
 summary.append("12. IMPORTANT NOTES")
