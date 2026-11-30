@@ -133,14 +133,37 @@ The final outputs are saved in `results/final_prediction/`:
 - `test_confusion_matrix.csv`: final test prediction errors.
 
 
-## AI Use Disclosure
+## AI Use
 
-**ChatGPT and Claude — Code development, learning, and GitHub workflow**
+**Tools used:** ChatGPT and Claude.
 
-ChatGPT and Claude were used throughout the project to support our learning and development process. We used them to review our code, suggest alternative implementations, provide code snippets, fix errors, and simplify existing code where appropriate. Alongside these suggestions, they provided step-by-step explanations to help us understand the purpose, functionality, and reasoning behind the code. They also assisted us with GitHub procedures, including creating files, committing changes, and pushing updates to our repository.
+### Code Development and Learning
 
-**Claude — Report structure and formatting**
+ChatGPT and Claude were used to review code, suggest alternative implementations, provide code snippets, fix errors, and simplify code where appropriate. They also provided step-by-step explanations to help us understand the code, algorithms, and implementation choices.
 
-Claude was used to create a structured report template. Both team members filled in the template themselves using their own explanations, experimental results, analysis, and conclusions. Claude was then used to format the completed content into a final PDF to improve presentation and save time.
+Relevant files:
 
-AI was used as a supporting tool throughout the project to improve our understanding, assist with implementation, and make our workflow more efficient. Both team members take full responsibility for the submitted work.
+- `prepare_data.py`
+- `prepare_features.py`
+- `gru_model.py`
+- `run_gru.py`
+- `sequence_generation.py`
+- `run_generation.py`
+- `src/explore_data.py`
+- `src/logistic_regression.py`
+- `src/logistic_regression_engineered.py`
+- `src/mlp.py`
+- `src/mlp_engineered.py`
+- `src/compare_models.py`
+- `src/ablation_mlp.py`
+- `src/final_prediction.py`
+
+### GitHub Workflow
+
+AI assisted with creating files, Git commands, committing changes, pushing updates, and organizing the repository.
+
+### Report Structure and Formatting
+
+Claude was used to create a report template, which both team members completed using their own explanations, experimental results, analysis, and conclusions. Claude was then used to format the completed content into the final PDF.
+
+Both team members take full responsibility for the submitted code, experiments, results, and report.
