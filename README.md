@@ -131,3 +131,16 @@ The final outputs are saved in `results/final_prediction/`:
 - `test_results.csv`: final test metrics.
 - `test_classification_report.txt`: per-class test performance.
 - `test_confusion_matrix.csv`: final test prediction errors.
+
+
+## AI Use Disclosure
+
+**ChatGPT and Claude — Code development, learning, and GitHub workflow**
+
+ChatGPT and Claude were used throughout the project to support our learning and development process. We used them to review our code, suggest alternative implementations, provide code snippets, fix errors, and simplify existing code where appropriate. Alongside these suggestions, they provided step-by-step explanations to help us understand the purpose, functionality, and reasoning behind the code. They also assisted us with GitHub procedures, including creating files, committing changes, and pushing updates to our repository.
+
+**Claude — Report structure and formatting**
+
+Claude was used to create a structured report template. Both team members filled in the template themselves using their own explanations, experimental results, analysis, and conclusions. Claude was then used to format the completed content into a final PDF to improve presentation and save time.
+
+AI was used as a supporting tool throughout the project to improve our understanding, assist with implementation, and make our workflow more efficient. Both team members take full responsibility for the submitted work.
